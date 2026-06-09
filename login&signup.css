@@ -1,0 +1,317 @@
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --black: #0d0d0d;
+    --off-white: #f5f2ed;
+    --cream: #faf8f4;
+    --gold: #c09a52;
+    --gold-light: #e8d4a8;
+    --dark-brown: #1a1208;
+    --text-muted: #6b6150;
+    --wix-light-border: #e3dec3;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--black);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--dark-brown);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 5%;
+    height: 64px;
+    border-bottom: 1px solid var(--gold);
+  }
+
+  .nav-logo {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .nav-logo span:first-child {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+  }
+
+  .nav-logo span:last-child {
+    font-size: 10px;
+    color: var(--gold-light);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  /* AUTH CONTAINER CONTAINER */
+  .auth-wrapper {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 5%;
+  }
+
+  .auth-card {
+    background: #ffffff;
+    border: 1px solid var(--wix-light-border);
+    width: 100%;
+    max-width: 450px;
+    padding: 3rem 2.5rem;
+    box-shadow: 0 4px 20px rgba(26, 18, 8, 0.04);
+    position: relative;
+  }
+
+  /* TABS FOR TOGGLING */
+  .auth-tabs {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 2.5rem;
+    border-bottom: 1px solid var(--off-white);
+    padding-bottom: 0.75rem;
+  }
+
+  .auth-tab-btn {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    opacity: 0.5;
+    transition: all 0.3s ease;
+  }
+
+  .auth-tab-btn.active {
+    color: var(--dark-brown);
+    opacity: 1;
+    position: relative;
+  }
+
+  /* REUSABLE FORM DESIGN */
+  .auth-form {
+    display: none; /* Controlled by JavaScript */
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .auth-form.active {
+    display: flex;
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .input-group label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--dark-brown);
+    font-weight: 500;
+  }
+
+  .input-group input {
+    width: 100%;
+    padding: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    border: 1px solid var(--wix-light-border);
+    background: var(--cream);
+    color: var(--black);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-group input:focus {
+    border-color: var(--gold);
+    background: #ffffff;
+  }
+
+  /* REMEMBER ME & FORGOT PASSWORD ACTIONS */
+  .form-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    margin-top: 0.25rem;
+  }
+
+  .remember-me {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .remember-me input {
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+
+  .forgot-link {
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .forgot-link:hover {
+    text-decoration: underline;
+  }
+
+  /* SUBMIT SECTIONS */
+  .btn-auth-submit {
+    background: var(--dark-brown);
+    color: #ffffff;
+    border: 1px solid var(--dark-brown);
+    padding: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 0.75rem;
+    transition: all 0.2s;
+  }
+
+  .btn-auth-submit:hover {
+    background: transparent;
+    color: var(--dark-brown);
+  }
+
+  /* SOCIAL FEDERATION DIVIDER */
+  .divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 2rem 0;
+    color: var(--text-muted);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid var(--wix-light-border);
+  }
+
+  .divider:not(:empty)::before { margin-right: 1rem; }
+  .divider:not(:empty)::after { margin-left: 1rem; }
+
+  /* SOCIAL BUTTONS */
+  .social-auth-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .btn-social {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    background: #ffffff;
+    border: 1px solid var(--wix-light-border);
+    padding: 11px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--black);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-social:hover {
+    background: var(--off-white);
+  }
+
+  .btn-social svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* INTERESTING EXTRA FEATURE: DYNAMIC PASSWORD VALIDATOR DISPLAY */
+  .password-requirements {
+    font-size: 12px;
+    color: var(--text-muted);
+    list-style: none;
+    margin-top: -0.25rem;
+    padding-left: 0.25rem;
+  }
+  
+  .password-requirements li::before {
+    content: "○ ";
+    color: var(--gold);
+  }
+
+  /* FORGOT PASSWORD OVERLAY PANEL */
+  .forgot-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+    padding: 3rem 2.5rem;
+    display: none; /* Controlled by toggle Class */
+    flex-direction: column;
+    z-index: 10;
+  }
+
+  .forgot-panel.open {
+    display: flex;
+  }
+
+  .forgot-panel h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    color: var(--dark-brown);
+    margin-bottom: 0.75rem;
+  }
+
+  .forgot-panel p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+
+  .btn-back-to-login {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    margin-top: 1.5rem;
+    text-align: center;
+  }
+
+  /* FOOTER */
+  footer {
+    background: #0a0702;
+    color: rgba(255,255,255,0.4);
+    padding: 2rem 5%;
+    text-align: center;
+    font-size: 12px;
+    border-top: 1px solid var(--gold);
+  }
