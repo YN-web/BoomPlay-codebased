@@ -1,3 +1,26 @@
+<?php
+session_start(); // Safely monitor active user connection state
+require_once 'db.php'; // Inject database engine connection context
+
+try {
+    // Fetch all active products registered by the administrator (newest entries first)
+    $stmt = $pdo->query("SELECT * FROM products ORDER BY id DESC");
+    $all_products = $stmt->fetchAll();
+    
+    // Count total rows returned dynamically from the query row matrix
+    $total_products_count = count($all_products);
+} catch (PDOException $e) {
+    die("Critical catalog engine retrieval error: " . $e->getMessage());
+}
+
+// Calculate the total number of individual items sitting inside the cart session
+$total_cart_count = 0;
+if (isset($_SESSION['cart']) && !empty($_SESSION['cart'])) {
+    foreach ($_SESSION['cart'] as $item) {
+        $total_cart_count += intval($item['quantity']);
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -116,6 +139,8 @@
     border: 1px solid var(--gold);
     padding: 6px 16px;
     cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
     transition: all 0.2s;
   }
 
@@ -335,17 +360,6 @@
     transform: scale(1.05); 
   }
 
-  .product-img-placeholder {
-    width: 65px;
-    height: 65px;
-    opacity: 0.35;
-    transition: transform 0.4s;
-  }
-
-  .product-card:hover .product-img-placeholder {
-    transform: scale(1.08);
-  }
-
   .product-badge {
     position: absolute;
     top: 0;
@@ -556,55 +570,64 @@
     .catalog-topbar { flex-direction: column; align-items: flex-start; gap: 1rem; }
   }
   .product-img-wrapper img.product-display-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover; 
-  object-position: center;
-  transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
-}
+    width: 100%;
+    height: 100%;
+    object-fit: cover; 
+    object-position: center;
+    transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+  }
 </style>
 </head>
 <body>
 
-<!-- NAVIGATION BAR -->
 <nav>
-  <a href="index.html" class="nav-logo">
+  <a href="index.php" class="nav-logo">
     <span>BoomPlay Store</span>
     <span>1886</span>
   </a>
   <ul class="nav-links">
-  <li><a href="index.html">Home</a></li>
-  <li><a href="products.html">Product</a></li>
-  <li><a href="index.html#about">About</a></li>
-  <li><a href="index.html#faqs">FAQs</a></li>
-  <li><a href="index.html#contact">Contact</a></li>
-</ul>
+    <li><a href="index.php">Home</a></li>
+    <li><a href="products.php" class="active">Product</a></li>
+    <li><a href="index.php#about">About</a></li>
+    <li><a href="index.php#faqs">FAQs</a></li>
+    <li><a href="index.php#contact">Contact</a></li>
+  </ul>
   <div class="nav-right">
-<a href="cart.html" class="cart-link" aria-label="Shopping Cart">
-          <svg class="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <a href="cart.php" class="cart-link" aria-label="Shopping Cart" style="position: relative;">
+      <svg class="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="9" cy="21" r="1"></circle>
         <circle cx="20" cy="21" r="1"></circle>
         <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
       </svg>
+      <?php if ($total_cart_count > 0): ?>
+        <span style="position: absolute; top: -7px; right: -9px; background: var(--gold); color: var(--dark-brown); font-size: 10px; font-weight: bold; border-radius: 50%; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; line-height: 1;">
+          <?php echo $total_cart_count; ?>
+        </span>
+      <?php endif; ?>
     </a>
-    <button class="btn-login">Log In</button>
+    <?php if (isset($_SESSION['user_name'])): ?>
+      <span style="color: var(--gold); font-size: 13px; letter-spacing: 0.05em; font-weight: 500; margin-right: 15px;">
+        Welcome, <?php echo htmlspecialchars($_SESSION['user_name']); ?>
+      </span>
+      <a href="logout.php" class="btn-login" style="border-color: rgba(255,255,255,0.2); color: rgba(255,255,255,0.6); text-decoration: none;">
+        Log Out
+      </a>
+    <?php else: ?>
+      <a href="login.php" class="btn-login" style="text-decoration: none;">Log In</a>
+    <?php endif; ?>
   </div>
 </nav>
 
-<!-- COLLECTION BANNER -->
 <header class="page-header">
   <h1>All Products</h1>
   <p>Premium Audio Curated For You</p>
 </header>
 
-<!-- WIX CATALOG WRAPPER -->
 <section class="catalog-container">
   
-  <!-- ACCORDION FILTER SIDEBAR -->
   <aside class="filter-sidebar">
     <h3 class="filter-title">Filter by</h3>
     
-    <!-- FILTER GROUP: COLLECTION -->
     <div class="filter-group">
       <div class="filter-header">Collection</div>
       <div class="filter-content">
@@ -615,7 +638,6 @@
       </div>
     </div>
 
-    <!-- FILTER GROUP: PRICE -->
     <div class="filter-group">
       <div class="filter-header">Price</div>
       <div class="filter-content">
@@ -625,7 +647,6 @@
       </div>
     </div>
 
-    <!-- FILTER GROUP: COLOR -->
     <div class="filter-group">
       <div class="filter-header">Color</div>
       <div class="filter-content">
@@ -639,12 +660,11 @@
     </div>
   </aside>
 
-  <!-- STOREFRONT CONTENT PANEL -->
   <div class="catalog-content">
     
-    <!-- TOP TOOLBAR -->
     <div class="catalog-topbar">
-      <div class="results-count">6 products</div>
+      <!-- DYNAMIC: Displays actual record total loaded from boomplay_db -->
+      <div class="results-count"><?php echo $total_products_count; ?> product<?php echo $total_products_count != 1 ? 's' : ''; ?></div>
       <div class="sort-container">
         <label class="sort-label" for="sort-select">Sort by:</label>
         <select class="sort-select" id="sort-select">
@@ -656,109 +676,53 @@
       </div>
     </div>
 
-    <!-- WIX GRID WORKSPACE -->
     <div class="products-grid">
 
-      <!-- ITEM 1 -->
-      <a href="product-detail.html" class="product-card">
-        <div class="product-img-wrapper">
-          <img src="/images/Comfort Fit In-Ears.jpg" alt="Comfort Fit In-Ears" class="product-display-img" />          <div class="product-badge">Sale</div>
-          <div class="quick-view-overlay">
-            <div class="quick-view-btn">Quick View</div>
-          </div>
-        </div>
-        <div class="product-info">
-          <p class="product-name">Comfort Fit In-Ears</p>
-          <div class="product-price">
-            <span class="price-sale">RF 4,000</span>
-            <span class="price-regular">RF 5,000</span>
-          </div>
-        </div>
-      </a>
+      <?php if (empty($all_products)): ?>
+        <p style="text-align: center; color: var(--text-muted); grid-column: 1 / -1; padding: 40px 0;">No audio components registered in the database marketplace catalog.</p>
+      <?php else: ?>
+        <?php foreach ($all_products as $product_item): ?>
+          
+          <!-- CORE DYNAMICALLY ROUTED ELEMENT HOOK -->
+          <a href="product-detail.php?id=<?php echo $product_item['id']; ?>" class="product-card">
+            <div class="product-img-wrapper">
+              
+              <!-- Dynamic Image Path Resolution -->
+              <img src="<?php echo htmlspecialchars($product_item['image_path']); ?>" alt="<?php echo htmlspecialchars($product_item['name']); ?>" class="product-display-img" />
+              
+              <!-- Conditional Badge Logic based on database markup variables -->
+              <?php if (!empty($product_item['regular_price'])): ?>
+                <div class="product-badge">Sale</div>
+              <?php endif; ?>
+              
+              <div class="quick-view-overlay">
+                <div class="quick-view-btn">Quick View</div>
+              </div>
+            </div>
+            <div class="product-info">
+              <p class="product-name"><?php echo htmlspecialchars($product_item['name']); ?></p>
+              <div class="product-price">
+                
+                <?php if (!empty($product_item['regular_price'])): ?>
+                  <!-- Sale Layout Mode -->
+                  <span class="price-sale"><?php echo htmlspecialchars($product_item['currency'] . ' ' . number_format($product_item['sale_price'])); ?></span>
+                  <span class="price-regular"><?php echo htmlspecialchars($product_item['currency'] . ' ' . number_format($product_item['regular_price'])); ?></span>
+                <?php else: ?>
+                  <!-- Standard Non-Discounted Price Display Mode -->
+                  <span class="price-only"><?php echo htmlspecialchars($product_item['currency'] . ' ' . number_format($product_item['sale_price'])); ?></span>
+                <?php endif; ?>
 
-      <!-- ITEM 2 -->
-      <a href="wireless-headphones.html" class="product-card">
-        <div class="product-img-wrapper">
-        <img src="/images/Wireless High-Fidelity Headphones.jpg" alt="Product Descriptive Name" class="product-display-img" />          <div class="product-badge">Sale</div>
-          <div class="quick-view-overlay">
-            <div class="quick-view-btn">Quick View</div>
-          </div>
-        </div>
-        <div class="product-info">
-          <p class="product-name">Wireless High-Fidelity Headphones</p>
-          <div class="product-price">
-            <span class="price-sale">RF 20,000</span>
-            <span class="price-regular">RF 25,000</span>
-          </div>
-        </div>
-      </a>
+              </div>
+            </div>
+          </a>
 
-      <!-- ITEM 3 -->
-      <a href="elegant-speakers.html" class="product-card">
-        <div class="product-img-wrapper">
-            <img src="/images/Elegant Bookshelf Speakers.jpg" alt="Product Descriptive Name" class="product-display-img" />          <div class="quick-view-overlay">
-            <div class="quick-view-btn">Quick View</div>
-          </div>
-        </div>
-        <div class="product-info">
-          <p class="product-name">Elegant Bookshelf Speakers</p>
-          <div class="product-price">
-            <span class="price-sale">RF 250,000</span>
-            <span class="price-regular">RF 270,000</span>
-          </div>
-        </div>
-      </a>
-
-      <!-- ITEM 4 -->
-      <a href="portableBT.html" class="product-card">
-        <div class="product-img-wrapper">
-            <img src="/images/Portable Bluetooth Speaker.jpg"  alt="Product Descriptive Name" class="product-display-img" />          <div class="quick-view-overlay">
-            <div class="quick-view-btn">Quick View</div>
-          </div>
-        </div>
-        <div class="product-info">
-          <p class="product-name">Portable Bluetooth Speaker</p>
-          <div class="product-price">
-            <span class="price-only">RF 110,000</span>
-          </div>
-        </div>
-      </a>
-
-      <!-- ITEM 5 -->
-      <a href="Compact Desktop Speakers.html" class="product-card">
-        <div class="product-img-wrapper">
-<img src="images/Compact Desktop Speakers.jpg" style="width: 100%; height: 90%;" alt="Product Descriptive Name" class="product-display-img" />            <div class="quick-view-overlay">
-            <div class="quick-view-btn">Quick View</div>
-          </div>
-        </div>
-        <div class="product-info">
-          <p class="product-name">Compact Desktop Speakers</p>
-          <div class="product-price">
-            <span class="price-only">RF 90,000</span>
-          </div>
-        </div>
-      </a>
-
-      <!-- ITEM 6 -->
-      <a href="Headphone Travel Case.html" class="product-card">
-        <div class="product-img-wrapper">
-            <img src="images/Headphone Travel Case.jpg" alt="Product Descriptive Name" class="product-display-img" />          <div class="quick-view-overlay">
-            <div class="quick-view-btn">Quick View</div>
-          </div>
-        </div>
-        <div class="product-info">
-          <p class="product-name">Headphone Travel Case</p>
-          <div class="product-price">
-            <span class="price-only">RF 17,000</span>
-          </div>
-        </div>
-      </a>
+        <?php endforeach; ?>
+      <?php endif; ?>
 
     </div>
   </div>
 </section>
 
-<!-- FOOTER -->
 <footer>
   <div class="footer-top">
     <div class="footer-brand">
@@ -774,11 +738,11 @@
     <div class="footer-col">
       <h4>Navigation</h4>
       <ul>
-        <li><a href="index.html">Home</a></li>
-        <li><a href="products.html">Products</a></li>
-        <li><a href="index.html#about">About</a></li>
-        <li><a href="index.html#faqs">FAQs</a></li>
-        <li><a href="index.html#contact">Contact</a></li>
+        <li><a href="index.php">Home</a></li>
+        <li><a href="products.php">Products</a></li>
+        <li><a href="index.php#about">About</a></li>
+        <li><a href="index.php#faqs">FAQs</a></li>
+        <li><a href="index.php#contact">Contact</a></li>
       </ul>
     </div>
     <div class="footer-col">
