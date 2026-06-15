@@ -1,19 +1,21 @@
 <?php
-// Database configuration variables
-$db_host = 'localhost';
-$db_user = 'root';       // Default username for local environments like XAMPP/MAMP
-$db_pass = '1886';           // Default password is blank for local environments
-$db_name = 'boomplay_db'; // Make sure this matches your actual database name
+// Docker container service name is 'db', fallback to 'localhost' for local XAMPP testing
+$host = getenv('DB_HOST') ?: 'localhost';
+$db   = getenv('DB_NAME') ?: 'boomplay_db';
+$user = getenv('DB_USER') ?: 'root';
+$pass = getenv('DB_PASS') ?: ''; // XAMPP default is empty, Docker will use a secure password
+$charset = 'utf8mb4';
+
+$dsn = "mysql:host=$host;dbname=$db;charset=$charset";
+$options = [
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES   => false,
+];
 
 try {
-    // Create a robust PDO connection instance
-    $pdo = new PDO("mysql:host=$db_host;dbname=$db_name;charset=utf8mb4", $db_user, $db_pass, [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // Throw exceptions on errors
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,   // Fetch associative arrays by default
-        PDO::ATTR_EMULATE_PREPARES   => false,                  // Use real prepared statements for security
-    ]);
-} catch (PDOException $e) {
-    // Stop execution if connection fails and show a clean error message
-    die("Database connection failed critical error: " . $e->getMessage());
+     $pdo = new PDO($dsn, $user, $pass, $options);
+} catch (\PDOException $e) {
+     throw new \PDOException($e->getMessage(), (int)$e->getCode());
 }
 ?>
