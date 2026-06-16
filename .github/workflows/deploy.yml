@@ -1,0 +1,45 @@
+name: BoomPlay Store 1886 CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: boomplay_db
+          MYSQL_ROOT_PASSWORD: root_secure_password
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+    - name: Checkout Source Code
+      uses: actions/checkout@v4
+
+    # Set up PHP environment to run linting syntax validation tests
+    - name: Set up PHP Runtime Environment
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.2'
+        extensions: pdo, pdo_mysql
+
+    # Check all your PHP files for structural or syntax errors (Linting)
+    - name: Validate PHP Syntax (Lint Code)
+      run: |
+        for file in $(find . -name "*.php"); do
+          php -l "$file"
+        done
+
+    # Verify Docker Container Build Integrity (Mandatory Requirement)
+    - name: Build Docker Container Test
+      run: |
+        docker build -t boomplay-web:test .
+        echo "Docker image built successfully without compilation errors!"

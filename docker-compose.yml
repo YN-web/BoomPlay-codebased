@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  # Web Application Service (PHP + Apache)
+  web:
+    build: .
+    container_name: boomplay_web
+    ports:
+      - "8080:80"  # Maps localhost:8080 on your machine to the container's port 80
+    volumes:
+      - .:/var/www/html
+    environment:
+      - DB_HOST=db
+      - DB_NAME=boomplay_db
+      - DB_USER=boomplay_user
+      - DB_PASS=boomplay_secure_pass
+    depends_on:
+      - db
+
+  # Database Service (MySQL)
+  db:
+    image: mysql:8.0
+    container_name: boomplay_db_container
+    restart: always
+    environment:
+      MYSQL_DATABASE: boomplay_db
+      MYSQL_USER: boomplay_user
+      MYSQL_PASSWORD: boomplay_secure_pass
+      MYSQL_ROOT_PASSWORD: root_secure_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+volumes:
+  db_data:
