@@ -8,60 +8,83 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     
     // Check if the user is attempting a SIGN UP
     if (isset($_POST['action']) && $_POST['action'] == 'signup') {
-        $name = mysqli_real_escape_string($conn, $_POST['signup-name']);
-        $email = mysqli_real_escape_string($conn, strtolower(trim($_POST['signup-email'])));
+        $name = trim($_POST['signup-name']);
+        $email = strtolower(trim($_POST['signup-email']));
         $password = $_POST['signup-password']; // Plain text password entered
 
-        // Look into the MySQL database to see if the email exists
-        $check_email = "SELECT id FROM users WHERE email = '$email'";
-        $result = $conn->query($check_email);
-
-        if ($result->num_rows > 0) {
-            $message = "❌ Error: An account with this email address already exists!";
+        // 🔒 BACK-END SECURITY GATE: Ensure the email format strictly contains @ and a valid domain
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $message = "❌ Registration Error: Please enter a structurally valid email address (e.g., example@domain.com).";
         } else {
-            // Hash the password for security so nobody can read it in the database rows
-            $hashed_password = password_hash($password, PASSWORD_BCRYPT);
-            
-            // Insert the fresh credentials into your MySQL table rows
-            $insert_query = "INSERT INTO users (name, email, password) VALUES ('$name', '$email', '$hashed_password')";
-            
-            if ($conn->query($insert_query) === TRUE) {
-                $message = "🎉 Success! Account created for " . htmlspecialchars($name) . ". You can now log in.";
-            } else {
-                $message = "❌ System Error: Could not save credentials.";
+            try {
+                // PROFESSIONAL PDO FIX: Check if email exists using prepared statements
+                $check_email = "SELECT id FROM users WHERE email = :email LIMIT 1";
+                $stmt = $conn->prepare($check_email);
+                $stmt->execute([':email' => $email]);
+                
+                if ($stmt->fetch()) {
+                    $message = "❌ Error: An account with this email address already exists!";
+                } else {
+                    // Hash the password for security so nobody can read it in the database rows
+                    $hashed_password = password_hash($password, PASSWORD_BCRYPT);
+                    
+                    // PROFESSIONAL PDO FIX: Insert using bound parameters
+                    $insert_query = "INSERT INTO users (name, email, password) VALUES (:name, :email, :password)";
+                    $insert_stmt = $conn->prepare($insert_query);
+                    
+                    $success = $insert_stmt->execute([
+                        ':name'     => $name,
+                        ':email'    => $email,
+                        ':password' => $hashed_password
+                    ]);
+                    
+                    if ($success) {
+                        $message = "🎉 Success! Account created for " . htmlspecialchars($name) . ". You can now log in.";
+                    } else {
+                        $message = "❌ System Error: Could not save credentials.";
+                    }
+                }
+            } catch (PDOException $e) {
+                $message = "❌ Database Error: " . $e->getMessage();
             }
         }
     }
     
     // Check if the user is attempting a LOG IN
     if (isset($_POST['action']) && $_POST['action'] == 'login') {
-        $email = mysqli_real_escape_string($conn, strtolower(trim($_POST['login-email'])));
+        $email = strtolower(trim($_POST['login-email']));
         $password = $_POST['login-password'];
 
-        // Pull the user record matching this email
-        $login_query = "SELECT * FROM users WHERE email = '$email'";
-        $result = $conn->query($login_query);
+        try {
+            // PROFESSIONAL PDO FIX: Pull the user record securely using prepared statements
+            $login_query = "SELECT * FROM users WHERE email = :email LIMIT 1";
+            $stmt = $conn->prepare($login_query);
+            $stmt->execute([':email' => $email]);
+            $user = $stmt->fetch();
 
-        if ($result->num_rows == 1) {
-            $user = $result->fetch_assoc();
-            
-            // Compare the login input password with the hashed password stored in the database
-            if (password_verify($password, $user['password'])) {
-                // If clean, load user into secure dashboard session memory
-                session_start();
-                $_SESSION['user_name'] = $user['name'];
-                $_SESSION['user_email'] = $user['email'];
-                
-                echo "<script>
-                    alert('🔓 Welcome back, " . $user['name'] . "! Loading BoomPlay Store...');
-                    window.location.href = 'index.php';
-                </script>";
-                exit();
+            if ($user) {
+                // Compare the login input password with the hashed password stored in the database
+                if (password_verify($password, $user['password'])) {
+                    // If clean, load user into secure dashboard session memory
+                    if (session_status() === PHP_SESSION_NONE) {
+                        session_start();
+                    }
+                    $_SESSION['user_name'] = $user['name'];
+                    $_SESSION['user_email'] = $user['email'];
+                    
+                    echo "<script>
+                        alert('🔓 Welcome back, " . addslashes($user['name']) . "! Loading BoomPlay Store...');
+                        window.location.href = 'index.php';
+                    </script>";
+                    exit();
+                } else {
+                    $message = "❌ Invalid Credentials: The password you entered is incorrect.";
+                }
             } else {
-                $message = "❌ Invalid Credentials: The password you entered is incorrect.";
+                $message = "❌ Invalid Credentials: No account found with that email address.";
             }
-        } else {
-            $message = "❌ Invalid Credentials: No account found with that email address.";
+        } catch (PDOException $e) {
+            $message = "❌ Database Error: " . $e->getMessage();
         }
     }
 }

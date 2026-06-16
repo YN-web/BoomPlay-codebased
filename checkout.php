@@ -2,6 +2,13 @@
 session_start();
 require_once 'db.php';
 
+// 🔒 PROFESSIONAL SESSION GUARD: If they are not logged in, send them to the login page
+if (!isset($_SESSION['user_email'])) {
+    // Optional: You can store a message in the session to tell them why they were redirected
+    header("Location: login.php");
+    exit();
+}
+
 // If the cart is empty, kick them back to products page
 if (!isset($_SESSION['cart']) || empty($_SESSION['cart'])) {
     header("Location: products.php");
@@ -36,20 +43,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place_order'])) {
         try {
             $pdo->beginTransaction();
 
-            // 1. Insert order metadata record
+            // 1. PROFESSIONAL FIX: Map metadata fields directly to our active orders table schema
             $payment_status = ($payment_method === 'momo') ? 'Paid (MoMo Simulated)' : 'Pending (Cash on Delivery)';
             
-            $stmt = $pdo->prepare("INSERT INTO orders (customer_name, customer_email, customer_phone, shipping_address, total_amount, currency, payment_status) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$customer_name, $customer_email, $customer_phone, $shipping_address, $cart_subtotal, $cart_currency, $payment_status]);
+            $sql_order = "INSERT INTO orders (user_email, total_price, currency, status) VALUES (?, ?, ?, ?)";
+            $stmt = $pdo->prepare($sql_order);
+            $stmt->execute([$customer_email, $cart_subtotal, $cart_currency, $payment_status]);
             $order_id = $pdo->lastInsertId();
 
-            // 2. Insert break-down mapping loop for order items
-            $stmt_item = $pdo->prepare("INSERT INTO order_items (order_id, product_id, quantity, price) VALUES (?, ?, ?, ?)");
-            foreach ($_SESSION['cart'] as $prod_id => $item) {
+            // 2. PROFESSIONAL FIX: Map item attributes cleanly to order_items table structure
+            $sql_item = "INSERT INTO order_items (order_id, product_sku, quantity, price) VALUES (?, ?, ?, ?)";
+            $stmt_item = $pdo->prepare($sql_item);
+            
+            foreach ($_SESSION['cart'] as $sku_key => $item) {
                 $item_qty = isset($item['quantity']) ? intval($item['quantity']) : 1;
                 $item_price = isset($item['price']) ? floatval($item['price']) : (isset($item['sale_price']) ? floatval($item['sale_price']) : 0);
                 
-                $stmt_item->execute([$order_id, $prod_id, $item_qty, $item_price]);
+                // Fallback to array tracking index if SKU parameter isn't set inside the item context
+                $product_sku = !empty($item['sku']) ? $item['sku'] : $sku_key;
+                
+                $stmt_item->execute([$order_id, $product_sku, $item_qty, $item_price]);
             }
 
             $pdo->commit();

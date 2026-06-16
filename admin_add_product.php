@@ -41,9 +41,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (move_uploaded_file($file_tmp, $target_file_path)) {
                 
                 try {
-                    // Prepared SQL statement prevents SQL Injection vulnerabilities securely
-                    $sql = "INSERT INTO products (name, sku, currency, sale_price, regular_price, product_info, return_policy, image_path) 
-                            VALUES (:name, :sku, :currency, :sale_price, :regular_price, :product_info, :return_policy, :image_path)";
+                    // PROFESSIONAL FIX: Map parameters securely to both new and old columns simultaneously
+                    $sql = "INSERT INTO products (
+                                name, 
+                                sku, 
+                                currency, 
+                                sale_price, 
+                                regular_price, 
+                                price,          -- Populates the original catalog price column
+                                product_info, 
+                                description,    -- Populates the original catalog text column
+                                return_policy, 
+                                image_path, 
+                                image           -- Populates the original catalog imagery path column
+                            ) 
+                            VALUES (
+                                :name, 
+                                :sku, 
+                                :currency, 
+                                :sale_price, 
+                                :regular_price, 
+                                :price, 
+                                :product_info, 
+                                :description, 
+                                :return_policy, 
+                                :image_path, 
+                                :image
+                            )";
                     
                     $stmt = $pdo->prepare($sql);
                     $stmt->execute([
@@ -52,9 +76,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':currency'      => $currency,
                         ':sale_price'    => $sale_price,
                         ':regular_price' => $regular_price,
+                        ':price'         => $sale_price,       
                         ':product_info'  => $product_info,
+                        ':description'   => $product_info,     
                         ':return_policy' => $return_policy,
-                        ':image_path'    => $target_file_path
+                        ':image_path'    => $target_file_path,
+                        ':image'         => $target_file_path  
                     ]);
 
                     $message = "Product successfully created and added to store database!";
