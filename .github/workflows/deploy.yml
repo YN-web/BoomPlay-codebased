@@ -31,7 +31,7 @@ jobs:
         php-version: '8.2'
         extensions: pdo, pdo_mysql
 
-   # Check all your PHP files for structural or syntax errors (Linting)
+    # Check only genuine PHP files for structural or syntax errors, skipping shortcuts
     - name: Validate PHP Syntax (Lint Code)
       run: |
         find . -type f -name "*.php" -not -path "*/vendor/*" -exec php -l {} \;
