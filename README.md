@@ -1,4 +1,4 @@
-Patrick IRADUKUNDA || 23812/2024
+INEZA Deborah || 24039/2024
 # 🚀 BoomPlay Store 1886
 
 An enterprise-grade, containerized full-stack web application designed to emulate modern digital marketplace functionalities. This repository is armed with an automated, industry-standard **Continuous Integration (CI)** pipeline via GitHub Actions to ensure code stability, structural integrity, and deployment readiness.
